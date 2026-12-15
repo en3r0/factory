@@ -28,8 +28,12 @@ If any fails, comment which one, then `board done --outcome fail`. Do not deploy
 ## 2. Deploy
 
 If the product uses a `production` branch (its `AGENTS.md` says so), first promote exactly the commit
-the request names: `git fetch origin && git push origin <to-sha>:production`. Confirm with
-`git ls-remote origin production` that it now points at `<to-sha>`. Never promote any other commit.
+the request names, the way that `AGENTS.md` says. Products that release by merge commit (ClipHuman does)
+reject a plain `git push origin <to-sha>:production`; for them, `production`'s new head is a release
+commit with the files of `<to-sha>` and with `<to-sha>` as its second parent. Confirm with
+`git fetch origin && git diff --quiet <to-sha> origin/production && echo same` that `production` now
+has exactly `<to-sha>`'s files, and note the release commit's sha: that, not `<to-sha>`, is what gets
+recorded as deployed. Never promote any other commit.
 
 Then run the deploy steps in order, one at a time. After each, check its output before running the next.
 If any step errors, stop immediately: do not retry, do not try a different command.
