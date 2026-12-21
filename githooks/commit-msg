@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Factory commit-msg hook (same hooksPath as pre-commit). Commit messages can't be reworded once they
+# are on main without a force push, so keep customers' identities out of them: refuses an email
+# address (other than a noreply trailer) or a uid in the sanitized-email form (`name_gmail_com`).
+# Say "a user" or "one signup on <date>" instead. Never bypass with --no-verify.
+set -euo pipefail
+
+msg=$(grep -v '^#' "$1" || true)
+hits=$( {
+  printf '%s\n' "$msg" | grep -oiE '[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}' | grep -viE '^noreply@|@users\.noreply\.github\.com$' || true
+  printf '%s\n' "$msg" | grep -oiE '\b[a-z0-9.+-]+(_[a-z0-9-]+)*_[a-z0-9-]+_(com|net|org|io|co|me|edu|gov|us|uk|ca|de|fr|es|app|dev)(_[0-9]+)?\b' || true
+} | sort -u)
+
+if [ -n "$hits" ]; then
+  echo "factory commit-msg: the message names what looks like a user (email or uid):" >&2
+  echo "$hits" | sed 's/^/  /' >&2
+  echo "Describe them instead (\"a user\", \"one signup on <date>\") and commit again." >&2
+  exit 1
+fi
